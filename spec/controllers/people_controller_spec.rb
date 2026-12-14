@@ -5,6 +5,7 @@ describe PeopleController do
   let(:role) { roles(:flock_leader) }
   let(:flock) { groups(:innerroden) }
   let(:alumni) { groups(:innerroden_ehemalige) }
+  let(:dom) { Capybara::Node::Simple.new(response.body) }
 
   before { sign_in(person) }
 
@@ -27,19 +28,19 @@ describe PeopleController do
     it "GET#show hides contactable info for alumnus and active roles" do
       Fabricate(Group::Flock::Alumnus.sti_name, group: flock, person: person)
       get :show, params: {group_id: flock.id, id: person.id}
-      expect(response.body).not_to match(/Kontaktfreigabe/)
+      expect(dom).not_to have_text "Kontaktfreigabe"
     end
 
     it "GET#show shows contactable info for alumnus and active roles" do
       role.delete
       Fabricate(Group::Flock::Alumnus.sti_name, group: flock, person: person)
       get :show, params: {group_id: flock.id, id: person.id}
-      expect(response.body).to match(/Kontaktfreigabe/)
+      expect(dom).to have_text "Kontaktfreigabe"
     end
 
     it "GET#show shows primary group link" do
       get :show, params: {group_id: flock.id, id: person.id}
-      expect(Capybara::Node::Simple.new(response.body)).to have_link "Hauptgruppe setzen"
+      expect(dom).to have_link "Hauptgruppe setzen"
     end
   end
 
@@ -49,14 +50,14 @@ describe PeopleController do
     it "GET#edit hides contactable info for alumnus and active roles" do
       Fabricate(Group::Flock::Alumnus.sti_name, group: flock, person: person)
       get :edit, params: {group_id: flock.id, id: person.id}
-      expect(response.body).not_to match(/erlaubst du folgenden Ebenen, dich zu kontaktieren/)
+      expect(dom).not_to have_text "erlaubst du folgenden Ebenen, dich zu kontaktieren"
     end
 
     it "GET#edit shows contactable info for alumnus and active roles" do
       role.delete
       Fabricate(Group::Flock::Alumnus.sti_name, group: flock, person: person)
       get :edit, params: {group_id: flock.id, id: person.id}
-      expect(response.body).to match(/erlaubst du folgenden Ebenen, dich zu kontaktieren/)
+      expect(dom).to have_text "erlaubst du folgenden Ebenen, dich zu kontaktieren"
     end
   end
 end

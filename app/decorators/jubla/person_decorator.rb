@@ -1,4 +1,4 @@
-#  Copyright (c) 2012-2025, Jungwacht Blauring Schweiz. This file is part of
+#  Copyright (c) 2012-2026, Jungwacht Blauring Schweiz. This file is part of
 #  hitobito_jubla and licensed under the Affero General Public License version 3
 #  or later. See the COPYING file at the top-level directory or at
 #  https://github.com/hitobito/hitobito_jubla.
@@ -18,10 +18,6 @@ module Jubla::PersonDecorator
       roles_scope = Role.where(id: roles.map(&:id))
       build_memo(roles_scope.includes(:group).alumnus_members)
     end
-  end
-
-  def coached_events
-    @coached_events ||= EventDecorator.decorate_collection(event_queries.coached_events)
   end
 
   private

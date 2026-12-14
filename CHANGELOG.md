@@ -5,7 +5,7 @@
 * Die Anlassrollen Coach (Lager) und Kurscoach (Kurs) werden korrekt benannt, LKB heisst neu Kurscoach (hitobito_jubla#272)
 * Personen, die nur Rollen ohne Berechtigungen haben (Extern, Versandadresse, Kind, Neumitglied), sehen eine reduzierte Ansicht mit ihrem eigenen Profil, ohne Navigation und Suche (hitobito_jubla#290)
 * Lager können auf der Bundesebene erfasst werden (hitobito_jubla#312)
-
+* Leitungs Anmeldungen erscheinen im Profil direkt unter den nächsten Lagern/Kursen mit Rollenname, der Abschnitt "Meine Betreuungen" entfällt (hitobito_jubla#315)
 
 ## Version 2.8
 
