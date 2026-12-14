@@ -47,7 +47,7 @@ class Group::Federation < JublaGroup
   self.default_children = [Group::FederalBoard, Group::OrganizationBoard,
     Group::FederalAlumnusGroup]
   self.contact_group_type = Group::FederalBoard
-  self.event_types = [Event, Event::Course]
+  self.event_types = [Event, Event::Course, Event::Camp]
 
   children Group::FederalBoard,
     Group::OrganizationBoard,

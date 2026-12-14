@@ -1,4 +1,4 @@
-#  Copyright (c) 2012-2013, Jungwacht Blauring Schweiz. This file is part of
+#  Copyright (c) 2026, Jungwacht Blauring Schweiz. This file is part of
 #  hitobito_jubla and licensed under the Affero General Public License version 3
 #  or later. See the COPYING file at the top-level directory or at
 #  https://github.com/hitobito/hitobito_jubla.
@@ -31,7 +31,7 @@
 #
 
 Fabricator(:camp, from: :event, class_name: :"Event::Camp") do
-  groups { [Group.all_types.detect { |t| t.event_types.include?(Event::Camp) }.first] }
+  groups { [Group.find(ActiveRecord::FixtureSet.identify(:bern))] }
 end
 
 Fabricator(:jubla_course, from: :course) do
