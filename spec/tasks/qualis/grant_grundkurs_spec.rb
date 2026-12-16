@@ -88,6 +88,41 @@ describe Qualis::GrantGrundkurs do
     expect { task.run }.to change { target_qualifications(person).count }.by(1)
   end
 
+  it "ignores canceled courses" do
+    participate(create_course(gk_js, 2010, state: "canceled"), person)
+
+    expect { task.run }.not_to change { Qualification.count }
+  end
+
+  it "ignores courses that have not ended yet" do
+    participate(create_course(gk_js, start_at: Time.zone.today - 2.days), person)
+
+    expect { task.run }.not_to change { Qualification.count }
+  end
+
+  it "grants it for attended participations" do
+    participate(create_course(gk_js, 2010), person, state: "attended")
+
+    expect { task.run }.to change { target_qualifications(person).count }.by(1)
+  end
+
+  %w[applied rejected canceled absent].each do |state|
+    it "ignores #{state} participations" do
+      participate(create_course(gk_js, 2010), person, state: state)
+
+      expect { task.run }.not_to change { Qualification.count }
+    end
+  end
+
+  it "dates it at the earliest course actually attended" do
+    participate(create_course(gk_js, 2009), person, state: "canceled")
+    participate(create_course(gk_bsv, 2012, state: "canceled"), person)
+    participate(create_course(gk_js, 2015), person)
+
+    expect { task.run }.to change { target_qualifications(person).count }.by(1)
+    expect(target_qualifications(person).first.start_at).to eq(Date.new(2015, 6, 19))
+  end
+
   context "dry run" do
     let(:dry_run) { true }
 
@@ -104,15 +139,16 @@ describe Qualis::GrantGrundkurs do
     person.qualifications.where(qualification_kind: target)
   end
 
-  def create_course(kind, year)
-    start_at = Date.new(year, 6, 11)
-    Fabricate(:course, kind: kind,
+  def create_course(kind, year = nil, start_at: Date.new(year, 6, 11), state: "closed")
+    Fabricate(:course, kind: kind, state: state,
       dates: [Fabricate(:event_date, start_at: start_at, finish_at: start_at + 8.days)],
       application_contact: groups(:federal_board))
   end
 
-  def participate(course, person, qualified: true, role: Event::Course::Role::Participant)
+  def participate(course, person, qualified: true, role: Event::Course::Role::Participant,
+    state: "assigned")
     Fabricate(:event_participation, event: course, participant: person, qualified: qualified,
-      state: :assigned, roles: [role.new])
+      state: state, canceled_at: (Time.zone.today if state == "canceled"),
+      roles: [role.new])
   end
 end
