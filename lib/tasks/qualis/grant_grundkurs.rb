@@ -38,14 +38,18 @@ module Qualis
     private
 
     # Oldest course first, so people that attended several get the earliest date.
-    # Sorted in ruby because qualification_date is derived from the event dates.
+    # Filtered and sorted in ruby because qualification_date is derived from the event dates.
     def courses
       Event::Course
         .where(kind_id: @event_kinds.map(&:id))
+        # Only ended courses, also excludes past courses whose state was never set to closed.
+        # Of their participations, only those marked as actually participated are considered.
+        .where(state: %w[closed completed])
         .joins(:dates)
         .where(event_dates: {start_at: ATTENDED_SINCE..})
         .distinct
         .includes(:dates, :translations)
+        .select { |course| course.qualification_date < Time.zone.today }
         .sort_by(&:qualification_date)
     end
 
@@ -64,7 +68,8 @@ module Qualis
 
     def participant_ids(course)
       course.participations
-        .where(participant_type: Person.sti_name)
+        .where(participant_type: Person.sti_name,
+          state: Event::Course.active_participation_states)
         .joins(:roles)
         .where(event_roles: {type: Event::Course.participant_types.map(&:sti_name)})
         .distinct
