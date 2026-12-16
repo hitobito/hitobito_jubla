@@ -23,11 +23,12 @@ describe Qualis::CopyScharleitungskurs do
     person.qualifications.where(qualification_kind: target)
   end
 
-  it "creates one target qualification per person, dated like the latest source qualification" do
+  it "creates one target qualification per person, dated and originating like the latest " \
+     "source qualification" do
     Fabricate(:qualification, person: person, qualification_kind: source,
-      start_at: Date.new(2010, 5, 1))
+      start_at: Date.new(2010, 5, 1), origin: "SLK 10")
     Fabricate(:qualification, person: person, qualification_kind: source,
-      start_at: Date.new(2015, 8, 3))
+      start_at: Date.new(2015, 8, 3), origin: "SLK 15")
 
     expect { task.run }.to change { target_qualifications(person).count }.by(1)
 
@@ -35,7 +36,18 @@ describe Qualis::CopyScharleitungskurs do
     expect(quali.start_at).to eq(Date.new(2015, 8, 3))
     expect(quali.qualified_at).to eq(Date.new(2015, 8, 3))
     expect(quali.finish_at).to be_nil
-    expect(quali.origin).to eq("Übernommen von Zusatz Scharleitung")
+    expect(quali.origin).to eq("SLK 15")
+  end
+
+  [nil, ""].each do |blank|
+    it "falls back to Ausbildungskonzept 2027 if the source origin is #{blank.inspect}" do
+      Fabricate(:qualification, person: person, qualification_kind: source,
+        start_at: Date.new(2015, 8, 3), origin: blank)
+
+      task.run
+
+      expect(target_qualifications(person).first.origin).to eq("Ausbildungskonzept 2027")
+    end
   end
 
   it "ignores people without the source qualification" do

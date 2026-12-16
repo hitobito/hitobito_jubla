@@ -9,6 +9,8 @@ module Qualis
   # Gives everybody who ever received the source qualification (Zusatz Scharleitung)
   # the target qualification (Scharleitungskurs) as well (jubla#268).
   class CopyScharleitungskurs
+    FALLBACK_ORIGIN = "Ausbildungskonzept 2027"
+
     def initialize(source_kind_id:, target_kind_id:, dry_run: false)
       @source_kind = QualificationKind.find(source_kind_id)
       @target_kind = QualificationKind.find(target_kind_id)
@@ -18,11 +20,11 @@ module Qualis
     def run
       Qualification.transaction do
         say("Dry run, all changes will be rolled back") if @dry_run
-        dates = start_dates
+        sources = latest_sources
         say_with_time("Creating #{@target_kind.label} qualifications for " \
-                      "#{dates.size} people with #{@source_kind.label}") do
-          dates.each { |person_id, start_at| create(person_id, start_at) }
-          dates.size
+                      "#{sources.size} people with #{@source_kind.label}") do
+          sources.each { |source| create(source) }
+          sources.size
         end
         raise ActiveRecord::Rollback if @dry_run
       end
@@ -30,25 +32,26 @@ module Qualis
 
     private
 
-    # Latest start_at per person, as that is the one shown in the UI for
+    # Latest qualification per person, as that is the one shown in the UI for
     # qualifications without expiry. People already holding the target are left alone.
-    def start_dates
+    def latest_sources
       Qualification
         .where(qualification_kind_id: @source_kind.id)
         .where.not(person_id: Qualification.where(qualification_kind_id: @target_kind.id)
                                            .select(:person_id))
-        .group(:person_id)
-        .maximum(:start_at)
+        .select("DISTINCT ON (person_id) qualifications.*")
+        .order(:person_id, start_at: :desc, id: :desc)
+        .to_a
     end
 
     # create! rather than insert_all: finish_at, validations and PaperTrail
     # versions then behave exactly as when a qualification is added in the UI.
-    def create(person_id, start_at)
-      Qualification.create!(person_id: person_id,
+    def create(source)
+      Qualification.create!(person_id: source.person_id,
         qualification_kind: @target_kind,
-        start_at: start_at,
-        qualified_at: start_at,
-        origin: "Übernommen von #{@source_kind.label}")
+        start_at: source.start_at,
+        qualified_at: source.start_at,
+        origin: source.origin.presence || FALLBACK_ORIGIN)
     end
 
     def say_with_time(message)
